@@ -52,7 +52,7 @@ var STEP = TILE_H + GAP;
 
 // 押注与经济
 var BET_LEVELS = [10, 20, 50, 100, 200];
-var START_BALANCE = 1000;
+var START_BALANCE = 0;
 var FREE_SPINS_AWARD = 8;
 var MAX_CASCADES = 20;
 var CASCADE_MULTS = [1, 2, 3, 5];
@@ -421,7 +421,7 @@ function Game() { this.state = "menu"; this.reset(); }
 
 Game.prototype.reset = function() {
   this.balance = START_BALANCE;
-  this.betIdx = 3;
+  this.betIdx = 0;
   this.grid = []; this.gridTiles = []; this.reels = [];
   this.freeSpins = 0; this.inFreeSpins = false; this.freeSpinTotal = 0;
   this.cascadeMult = 0; this.lastWin = 0; this.totalWin = 0; this.currentWin = 0;
@@ -713,7 +713,7 @@ Game.prototype.overlayButtons = function() {
   if (this.state === "bigWin") return [{id:"continue",x:cx-80,y:H-160,w:160,h:46,text:"\u70b9\u51fb\u7ee7\u7eed"}];
   if (this.state === "freeSpinIntro") return [{id:"startFS",x:cx-90,y:H-160,w:180,h:48,text:"\u5f00\u59cb\u514d\u8d39\u65cb\u8f6c"}];
   if (this.state === "freeSpinEnd") return [{id:"endFS",x:cx-80,y:H-160,w:160,h:46,text:"\u7ee7\u7eed"}];
-  if (this.state === "noMoney") return [{id:"addCoins",x:cx-100,y:H/2+60,w:200,h:50,text:"\u9886\u53d6 1000 \u91d1\u5e01"}];
+  if (this.state === "noMoney") return [{id:"goRecharge",x:cx-100,y:H/2+60,w:200,h:50,text:"\u53bb\u5145\u503c"}];
   return [];
 };
 
@@ -723,7 +723,7 @@ Game.prototype.onButton = function(id) {
   else if (id === "continue") { this.afterBigWin(); }
   else if (id === "startFS") { this.state = "idle"; }
   else if (id === "endFS") { this.inFreeSpins = false; this.freeSpinTotal = 0; this.state = "idle"; }
-  else if (id === "addCoins") { this.balance += 1000; this.state = "idle"; this.toast("\u83b7\u5f97 1000 \u91d1\u5e01!"); }
+  else if (id === "goRecharge") { this.state = "idle"; this.rechargeOpen = true; }
 };
 
 Game.prototype.afterBigWin = function() {
