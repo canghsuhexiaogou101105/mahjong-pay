@@ -436,6 +436,7 @@ Game.prototype.reset = function() {
   this.rechargeIdx = -1;
   this.payState = 'idle';
   this.payTimer = 0;
+  this.payCountdown = 0;
   this.initReels(); this.initGrid();
 };
 
@@ -783,6 +784,10 @@ Game.prototype.update = function(dt) {
       this.payState = "idle";
       this.payTimer = 0;
     }
+  }
+  // 充值倒计时
+  if (this.rechargeOpen && this.payCountdown > 0) {
+    this.payCountdown -= dt;
   }
   if (this.state === "idle") {
     if (this.inFreeSpins && this.freeSpins > 0) {
@@ -1283,7 +1288,7 @@ Game.prototype.drawRecharge = function() {
   }
 
   // 确认按钮（选了金额即可点击）
-  var canPay = this.rechargeIdx >= 0;
+  var canPay = this.rechargeIdx >= 0 && this.payCountdown <= 0;
   var btnG = ctx.createLinearGradient(R.confirmBtn.x, R.confirmBtn.y, R.confirmBtn.x, R.confirmBtn.y + R.confirmBtn.h);
   if (canPay) { btnG.addColorStop(0, "#ffe066"); btnG.addColorStop(1, "#daa520"); }
   else { btnG.addColorStop(0, "#555"); btnG.addColorStop(1, "#333"); }
@@ -1295,8 +1300,10 @@ Game.prototype.drawRecharge = function() {
   ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center";
   if (this.payState === "confirming") {
     ctx.fillText("\u652f\u4ed8\u786e\u8ba4\u4e2d...", R.confirmBtn.x + R.confirmBtn.w/2, R.confirmBtn.y + R.confirmBtn.h/2);
+  } else if (this.payCountdown > 0) {
+    ctx.fillText("\u8bf7\u626b\u7801\u4ed8\u6b3e " + Math.ceil(this.payCountdown) + "s", R.confirmBtn.x + R.confirmBtn.w/2, R.confirmBtn.y + R.confirmBtn.h/2);
   } else {
-    ctx.fillText("\u6211\u5df2\u5b8c\u6210\u652f\u4ed8", R.confirmBtn.x + R.confirmBtn.w/2, R.confirmBtn.y + R.confirmBtn.h/2);
+    ctx.fillText("\u6211\u5df2\u652f\u4ed8", R.confirmBtn.x + R.confirmBtn.w/2, R.confirmBtn.y + R.confirmBtn.h/2);
   }
 
   // 取消按钮
@@ -1374,14 +1381,20 @@ Game.prototype.handleRechargeClick = function(x, y) {
   for (var i = 0; i < R.amtCards.length; i++) {
     var c = R.amtCards[i];
     if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) {
-      this.rechargeIdx = (this.rechargeIdx === i) ? -1 : i;
+      if (this.rechargeIdx !== i) {
+        this.rechargeIdx = i;
+        this.payCountdown = 30;
+      } else {
+        this.rechargeIdx = -1;
+        this.payCountdown = 0;
+      }
       sound.click(); return;
     }
   }
 
   // 确认按钮 → 进入确认流程
   var b = R.confirmBtn;
-  if (this.rechargeIdx >= 0 && this.payState === "idle" && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+  if (this.rechargeIdx >= 0 && this.payCountdown <= 0 && this.payState === "idle" && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
     this.payState = "confirming";
     this.payTimer = 0;
     sound.click();
