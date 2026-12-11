@@ -49,6 +49,7 @@ var GRID_H = ROWS * TILE_H + (ROWS - 1) * GAP;
 var GRID_X = (W - GRID_W) / 2;
 var GRID_Y = 320;
 var STEP = TILE_H + GAP;
+var STEP_W = TILE_W + GAP;
 
 // 押注与经济
 var BET_LEVELS = [0.2, 1, 5, 20, 100, 500, 2000, 10000];
@@ -342,12 +343,12 @@ GridTile.prototype.update = function(dt) {
 GridTile.prototype.draw = function(opts) {
   var o = { alpha:this.alpha, scale:this.scale, glow:this.glow };
   if (opts) for (var k in opts) o[k] = opts[k];
-  drawTile(GRID_X + this.col * STEP, GRID_Y + this.row * STEP + this.offsetY, this.id, o);
+  drawTile(GRID_X + this.col * STEP_W, GRID_Y + this.row * STEP + this.offsetY, this.id, o);
 };
 
 function Reel(col, strip) {
   this.col = col; this.strip = strip;
-  this.x = GRID_X + col * STEP;
+  this.x = GRID_X + col * STEP_W;
   this.state = "idle"; this.scrollPx = 0; this.speed = 0;
   this.result = []; this.stopAt = 0; this.spinT = 0; this.bounceY = 0; this.bounceT = 0;
 }
