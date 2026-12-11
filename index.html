@@ -42,7 +42,7 @@ function rr(x, y, w, h, r) {
 }
 
 // 布局
-var TILE_W = 106, TILE_H = 122, GAP = 8;
+var TILE_W = 104, TILE_H = 120, GAP = 6;
 var ROWS = 4, COLS = 5;
 var GRID_W = COLS * TILE_W + (COLS - 1) * GAP;
 var GRID_H = ROWS * TILE_H + (ROWS - 1) * GAP;
@@ -51,7 +51,7 @@ var GRID_Y = 320;
 var STEP = TILE_H + GAP;
 
 // 押注与经济
-var BET_LEVELS = [10, 20, 50, 100, 200];
+var BET_LEVELS = [0.2, 1, 5, 20, 100, 500, 2000, 10000];
 var START_BALANCE = 0;
 var FREE_SPINS_AWARD = 8;
 var MAX_CASCADES = 20;
@@ -60,10 +60,10 @@ var FREE_MULTS = [2, 3, 5, 8];
 
 // 控件位置
 var SPIN_CX = W / 2, SPIN_CY = 1050, SPIN_R = 58;
-var BET_MINUS = { x: 95, y: 980, w: 42, h: 42 };
-var BET_PLUS  = { x: 330, y: 980, w: 42, h: 42 };
-var BET_DISP  = { x: 141, y: 980, w: 185, h: 42 };
-var MAX_BET_B = { x: 378, y: 980, w: 54, h: 42 };
+var BET_MINUS = { x: 60, y: 980, w: 40, h: 42 };
+var BET_PLUS  = { x: 310, y: 980, w: 40, h: 42 };
+var BET_DISP  = { x: 104, y: 980, w: 200, h: 42 };
+var MAX_BET_B = { x: 356, y: 980, w: 58, h: 42 };
 var AUTO_B    = { x: 22, y: 985, w: 62, h: 44 };
 var SOUND_B   = { x: W - 42, y: 195, w: 28, h: 28 };
 var INFO_B    = { x: W - 80, y: 195, w: 28, h: 28 };
@@ -72,29 +72,31 @@ var ALIPAY_QR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOkAAAFeCAIAAADv7
 var ALIPAY_IMG = new Image();
 ALIPAY_IMG.src = ALIPAY_QR;
 var RECHARGE_AMOUNTS = [
-  { coins: 60, price: 6 },
-  { coins: 300, price: 30 },
-  { coins: 980, price: 98 },
-  { coins: 1980, price: 198 },
-  { coins: 3280, price: 328 },
-  { coins: 6480, price: 648 },
+  { coins: 6, price: 6 },
+  { coins: 30, price: 30 },
+  { coins: 98, price: 98 },
+  { coins: 198, price: 198 },
+  { coins: 328, price: 328 },
+  { coins: 648, price: 648 },
+  { coins: 1000, price: 1000 },
+  { coins: 5000, price: 5000 },
 ];
 // 充值面板布局
 var RCH = {
   panelX: 15, panelY: 50, panelW: 540, panelH: 1180,
   closeX: 0, closeY: 0, closeR: 18,
   amtCards: [],
-  qrArea: { x: 55, y: 490, w: 460, h: 420 },
-  confirmBtn: { x: 85, y: 950, w: 400, h: 60 },
-  cancelBtn: { x: 195, y: 1030, w: 180, h: 40 },
+  qrArea: { x: 55, y: 530, w: 460, h: 400 },
+  confirmBtn: { x: 85, y: 980, w: 400, h: 60 },
+  cancelBtn: { x: 195, y: 1060, w: 180, h: 40 },
 };
 // 初始化金额卡片位置
-for (var ri = 0; ri < 6; ri++) {
+for (var ri = 0; ri < 8; ri++) {
   var rc = ri % 2, rr2 = Math.floor(ri / 2);
   RCH.amtCards.push({
     x: 35 + rc * 255,
-    y: 205 + rr2 * 85,
-    w: 245, h: 78
+    y: 205 + rr2 * 75,
+    w: 245, h: 68
   });
 }
 
@@ -955,7 +957,7 @@ Game.prototype.drawTopBar = function() {
   // 余额显示在标题下方
   ctx.fillStyle = "#ffe066"; ctx.font = "bold 18px sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText("\u4f59\u989d " + Math.floor(this.balance), 25, 150);
+  ctx.fillText("\u4f59\u989d \u00a5" + this.balance.toFixed(2), 25, 150);
   // 充值按钮
   var rg = ctx.createLinearGradient(RECHARGE_BTN.x, RECHARGE_BTN.y, RECHARGE_BTN.x, RECHARGE_BTN.y + RECHARGE_BTN.h);
   rg.addColorStop(0, "#ffe066"); rg.addColorStop(1, "#daa520");
@@ -972,7 +974,7 @@ Game.prototype.drawTopBar = function() {
     ctx.fillText("\u514d\u8d39 " + this.freeSpins + "/" + FREE_SPINS_AWARD, W-105, 150);
   } else if (this.lastWin > 0) {
     ctx.fillStyle = "#aa8855"; ctx.textAlign = "right"; ctx.font = "14px sans-serif";
-    ctx.fillText("\u4e0a\u6b21 " + Math.round(this.lastWin), W-105, 150);
+    ctx.fillText("\u4e0a\u6b21 \u00a5" + this.lastWin.toFixed(2), W-105, 150);
   }
 
   // 倍率指示条
@@ -1014,7 +1016,7 @@ Game.prototype.drawWinDisplay = function() {
   if (this.totalWin > 0) {
     ctx.fillStyle = "#ffd700"; ctx.font = "bold 22px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("\u8d62\u5f97 " + Math.round(this.totalWin) + " \u91d1\u5e01", W/2, y);
+    ctx.fillText("\u8d62\u5f97 \u00a5" + this.totalWin.toFixed(2), W/2, y);
   } else if (this.state === "idle") {
     ctx.fillStyle = "#888"; ctx.font = "14px sans-serif";
     ctx.textAlign = "center";
@@ -1029,7 +1031,7 @@ Game.prototype.drawControls = function() {
 
   this.drawBtn(BET_MINUS, { text:"\u2212", fontSize:20 });
   this.drawBtn(BET_PLUS, { text:"+", fontSize:20 });
-  this.drawBtn(BET_DISP, { text: ""+this.bet, active:true, fontSize:18 });
+  this.drawBtn(BET_DISP, { text: "\u00a5" + this.bet.toFixed(2), active:true, fontSize:18 });
   this.drawBtn(MAX_BET_B, { text:"\u6700\u5927", fontSize:14 });
 
   var autoTexts = ["\u81ea\u52a8", "\u81ea\u52a8 10", "\u81ea\u52a8 25", "\u81ea\u52a8 50", "\u81ea\u52a8 \u221e"];
@@ -1118,7 +1120,7 @@ Game.prototype.drawOverlay = function() {
     ctx.fillText("\u80e1\u4e86!", 0, 0); ctx.restore();
     ctx.shadowBlur = 0;
     ctx.fillStyle = "#fff"; ctx.font = "bold 34px sans-serif";
-    ctx.fillText(Math.floor(this.bigWinDisplay) + " \u91d1\u5e01", cx, cy + 10);
+    ctx.fillText("\u00a5" + this.bigWinDisplay.toFixed(2), cx, cy + 10);
     if (this.bigWinT < 2) {
       ctx.fillStyle = "#aaa"; ctx.font = "14px sans-serif";
       ctx.fillText("\u6b63\u5728\u7ed3\u7b97...", cx, cy + 50);
@@ -1136,7 +1138,7 @@ Game.prototype.drawOverlay = function() {
     ctx.fillStyle = "#ffd700"; ctx.font = "bold 38px sans-serif";
     ctx.fillText("\u514d\u8d39\u65cb\u8f6c\u7ed3\u675f", cx, cy - 50);
     ctx.fillStyle = "#fff"; ctx.font = "bold 28px sans-serif";
-    ctx.fillText("\u603b\u8ba1\u8d62\u5f97 " + Math.round(this.freeSpinTotal) + " \u91d1\u5e01", cx, cy + 10);
+    ctx.fillText("\u603b\u8ba1\u8d62\u5f97 \u00a5" + this.freeSpinTotal.toFixed(2), cx, cy + 10);
   } else if (this.state === "noMoney") {
     ctx.fillStyle = "#ff6b6b"; ctx.font = "bold 32px sans-serif";
     ctx.fillText("\u91d1\u5e01\u4e0d\u8db3", cx, cy - 40);
@@ -1184,7 +1186,7 @@ Game.prototype.drawRecharge = function() {
 
   // 当前余额
   ctx.fillStyle = "#c8a060"; ctx.font = "16px sans-serif";
-  ctx.fillText("\u5f53\u524d\u4f59\u989d: " + Math.floor(this.balance) + " \u91d1\u5e01", W/2, R.panelY + 95);
+  ctx.fillText("\u5f53\u524d\u4f59\u989d: \u00a5" + this.balance.toFixed(2), W/2, R.panelY + 95);
 
   // 选择金额标签
   ctx.fillStyle = "#c8a060"; ctx.font = "bold 16px sans-serif";
@@ -1221,7 +1223,7 @@ Game.prototype.drawRecharge = function() {
     ctx.fillStyle = selected ? "#ffd700" : "#c8a060";
     ctx.font = "bold 22px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(amt.coins + " \u91d1\u5e01", card.x + card.w/2, card.y + card.h * 0.38);
+    ctx.fillText("\u00a5" + amt.coins, card.x + card.w/2, card.y + card.h * 0.38);
 
     // 价格
     ctx.fillStyle = selected ? "#fff" : "#888";
@@ -1240,7 +1242,7 @@ Game.prototype.drawRecharge = function() {
   // 支付宝扫码区
   ctx.fillStyle = "#c8a060"; ctx.font = "bold 16px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("\u652f\u4ed8\u65b9\u5f0f", W/2, R.panelY + 460);
+  ctx.fillText("\u652f\u4ed8\u65b9\u5f0f", W/2, R.panelY + 500);
 
   // 支付宝标签
   var alyX = R.panelX + 100, alyY = R.panelY + 480;
@@ -1284,7 +1286,7 @@ Game.prototype.drawRecharge = function() {
   if (this.rechargeIdx >= 0) {
     var sel = RECHARGE_AMOUNTS[this.rechargeIdx];
     ctx.fillStyle = "#ffd700"; ctx.font = "bold 16px sans-serif";
-    ctx.fillText("\u5df2\u9009: " + sel.coins + "\u91d1\u5e01 / \u00a5" + sel.price, W/2, R.qrArea.y - 15);
+    ctx.fillText("\u5df2\u9009: \u00a5" + sel.coins, W/2, R.qrArea.y - 15);
   }
 
   // 确认按钮（选了金额即可点击）
@@ -1336,7 +1338,7 @@ Game.prototype.drawRecharge = function() {
     ctx.fillText("\u6b63\u5728\u786e\u8ba4\u652f\u4ed8...", cx2, cy2 + 60);
     var sel2 = RECHARGE_AMOUNTS[this.rechargeIdx];
     ctx.fillStyle = "#c8a060"; ctx.font = "16px sans-serif";
-    ctx.fillText(sel2.coins + " \u91d1\u5e01 / \u00a5" + sel2.price, cx2, cy2 + 90);
+    ctx.fillText("\u00a5" + sel2.coins, cx2, cy2 + 90);
   }
 
   // ===== 支付成功覆盖层 =====
@@ -1363,7 +1365,7 @@ Game.prototype.drawRecharge = function() {
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("\u652f\u4ed8\u6210\u529f!", scx, scy + 80);
     ctx.fillStyle = "#ffd700"; ctx.font = "bold 26px sans-serif";
-    ctx.fillText("+" + (this.lastPayCoins || 0) + " \u91d1\u5e01", scx, scy + 120);
+    ctx.fillText("+" + (this.lastPayCoins || 0) + " \u5143", scx, scy + 120);
     ctx.fillStyle = "#aaa"; ctx.font = "14px sans-serif";
     ctx.fillText("\u5373\u5c06\u81ea\u52a8\u5173\u95ed", scx, scy + 150);
   }
