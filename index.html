@@ -29,6 +29,7 @@ var TAU = Math.PI * 2;
 var rand = function(a, b) { return a + Math.random() * (b - a); };
 var clamp = function(v, a, b) { return v < a ? a : (v > b ? b : v); };
 var lerp = function(a, b, t) { return a + (b - a) * t; };
+var fmtMoney = function(v) { return v % 1 === 0 ? String(v) : v.toFixed(2); };
 
 function rr(x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -52,7 +53,7 @@ var STEP = TILE_H + GAP;
 var STEP_W = TILE_W + GAP;
 
 // 押注与经济
-var BET_LEVELS = [0.2, 1, 5, 20, 100, 500, 2000, 10000];
+var BET_LEVELS = [0.2, 1, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
 var START_BALANCE = 0;
 var FREE_SPINS_AWARD = 8;
 var MAX_CASCADES = 20;
@@ -975,7 +976,7 @@ Game.prototype.drawTopBar = function() {
     ctx.fillText("\u514d\u8d39 " + this.freeSpins + "/" + FREE_SPINS_AWARD, W-105, 150);
   } else if (this.lastWin > 0) {
     ctx.fillStyle = "#aa8855"; ctx.textAlign = "right"; ctx.font = "14px sans-serif";
-    ctx.fillText("\u4e0a\u6b21 \u00a5" + this.lastWin.toFixed(2), W-105, 150);
+    ctx.fillText("\u4e0a\u6b21 \u00a5" + fmtMoney(this.lastWin), W-105, 150);
   }
 
   // 倍率指示条
@@ -1032,7 +1033,7 @@ Game.prototype.drawControls = function() {
 
   this.drawBtn(BET_MINUS, { text:"\u2212", fontSize:20 });
   this.drawBtn(BET_PLUS, { text:"+", fontSize:20 });
-  this.drawBtn(BET_DISP, { text: "\u00a5" + this.bet.toFixed(2), active:true, fontSize:18 });
+  this.drawBtn(BET_DISP, { text: "\u00a5" + fmtMoney(this.bet), active:true, fontSize:18 });
   this.drawBtn(MAX_BET_B, { text:"\u6700\u5927", fontSize:14 });
 
   var autoTexts = ["\u81ea\u52a8", "\u81ea\u52a8 10", "\u81ea\u52a8 25", "\u81ea\u52a8 50", "\u81ea\u52a8 \u221e"];
