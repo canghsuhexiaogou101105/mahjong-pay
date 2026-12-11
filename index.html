@@ -67,6 +67,20 @@ var BET_PLUS  = { x: 385, y: 920, w: 40, h: 42 };
 var BET_DISP  = { x: 195, y: 920, w: 180, h: 42 };
 var MAX_BET_B = { x: 435, y: 920, w: 64, h: 42 };
 var AUTO_B    = { x: 71, y: 920, w: 64, h: 44 };
+// 自定义押注面板
+var CUSTOM_BET = {
+  panelX: 85, panelY: 280, panelW: 400, panelH: 700,
+  display: { x: 115, y: 360, w: 340, h: 70 },
+  keys: [],          // 3x4 数字键盘
+  confirm: { x: 125, y: 850, w: 320, h: 60 },
+  cancel:  { x: 195, y: 930, w: 180, h: 45 },
+  min: 0.2, max: 100000
+};
+var KEY_LABELS = ['1','2','3','4','5','6','7','8','9','.','0','⌫'];
+for (var ki = 0; ki < 12; ki++) {
+  var kr = Math.floor(ki / 3), kc = ki % 3;
+  CUSTOM_BET.keys.push({ x: 125 + kc * 110, y: 460 + kr * 90, w: 100, h: 80, label: KEY_LABELS[ki] });
+}
 var SOUND_B   = { x: W - 42, y: 195, w: 28, h: 28 };
 var INFO_B    = { x: W - 80, y: 195, w: 28, h: 28 };
 var RECHARGE_BTN = { x: 155, y: 138, w: 60, h: 26 };
@@ -441,10 +455,13 @@ Game.prototype.reset = function() {
   this.payState = 'idle';
   this.payTimer = 0;
   this.payCountdown = 0;
+  this.customBetOpen = false;
+  this.customBetInput = "";
+  this.customBet = 0.2;
   this.initReels(); this.initGrid();
 };
 
-Game.prototype.__defineGetter__("bet", function() { return BET_LEVELS[this.betIdx]; });
+Game.prototype.__defineGetter__("bet", function() { return this.betIdx < 0 ? (this.customBet || 0.2) : BET_LEVELS[this.betIdx]; });
 Game.prototype.__defineGetter__("mult", function() {
   return (this.inFreeSpins ? FREE_MULTS : CASCADE_MULTS)[Math.min(this.cascadeMult, 3)];
 });
@@ -669,7 +686,18 @@ Game.prototype.toggleAuto = function() {
 };
 
 Game.prototype.changeBet = function(d) {
-  this.betIdx = clamp(this.betIdx + d, 0, BET_LEVELS.length - 1);
+  if (this.betIdx < 0) {
+    // 从自定义金额找最接近的档位
+    var cur = this.bet;
+    var nearest = 0, best = Infinity;
+    for (var i = 0; i < BET_LEVELS.length; i++) {
+      var diff = Math.abs(BET_LEVELS[i] - cur);
+      if (diff < best) { best = diff; nearest = i; }
+    }
+    this.betIdx = clamp(nearest + d, 0, BET_LEVELS.length - 1);
+  } else {
+    this.betIdx = clamp(this.betIdx + d, 0, BET_LEVELS.length - 1);
+  }
   sound.click();
 };
 
@@ -680,6 +708,9 @@ Game.prototype.onClick = function(x, y) {
   sound.init();
 
   if (this.showPaytable) { this.showPaytable = false; sound.click(); return; }
+
+  // 自定义押注面板
+  if (this.customBetOpen) { this.handleCustomBetClick(x, y); return; }
 
   // 充值页面处理
   if (this.rechargeOpen) { this.handleRechargeClick(x, y); return; }
@@ -708,6 +739,7 @@ Game.prototype.onClick = function(x, y) {
   if (this.inBtn(x, y, BET_MINUS)) { this.changeBet(-1); return; }
   if (this.inBtn(x, y, BET_PLUS)) { this.changeBet(1); return; }
   if (this.inBtn(x, y, MAX_BET_B)) { this.betIdx = BET_LEVELS.length-1; sound.click(); return; }
+  if (this.inBtn(x, y, BET_DISP)) { this.customBetOpen = true; this.customBetInput = ""; sound.click(); return; }
   if (this.inBtn(x, y, AUTO_B)) { this.toggleAuto(); return; }
 };
 
@@ -849,7 +881,8 @@ Game.prototype.draw = function() {
 
   ctx.restore();
 
-  if (this.rechargeOpen) this.drawRecharge();
+  if (this.customBetOpen) this.drawCustomBet();
+  else if (this.rechargeOpen) this.drawRecharge();
   else if (this.showPaytable) this.drawPaytable();
   else if (this.state !== "idle" && this.state !== "spinning") this.drawOverlay();
 };
@@ -1151,6 +1184,160 @@ Game.prototype.drawOverlay = function() {
   var btns = this.overlayButtons();
   for (var i = 0; i < btns.length; i++)
     this.drawBtn(btns[i], { text: btns[i].text, active: true, fontSize: 18 });
+};
+
+Game.prototype.drawCustomBet = function() {
+  var C = CUSTOM_BET;
+  // 遮罩
+  ctx.fillStyle = "rgba(0,0,0,.85)";
+  ctx.fillRect(0, 0, W, H);
+  // 面板
+  var pg = ctx.createLinearGradient(0, C.panelY, 0, C.panelY + C.panelH);
+  pg.addColorStop(0, "#2a1a0e"); pg.addColorStop(1, "#1a0e06");
+  ctx.fillStyle = pg;
+  rr(C.panelX, C.panelY, C.panelW, C.panelH, 18); ctx.fill();
+  ctx.strokeStyle = "#daa520"; ctx.lineWidth = 3;
+  rr(C.panelX + 4, C.panelY + 4, C.panelW - 8, C.panelH - 8, 14); ctx.stroke();
+
+  // 标题
+  ctx.fillStyle = "#ffd700"; ctx.font = "bold 26px 'STKaiti','KaiTi',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("\u81ea\u5b9a\u4e49\u62bc\u6ce8", W/2, C.panelY + 40);
+
+  // 关闭按钮
+  ctx.fillStyle = "#ff6b6b";
+  ctx.beginPath(); ctx.arc(W - 105, C.panelY + 35, 18, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 18px sans-serif";
+  ctx.fillText("\u00d7", W - 105, C.panelY + 35);
+
+  // 范围提示
+  ctx.fillStyle = "#c8a060"; ctx.font = "14px sans-serif";
+  ctx.fillText("\u8303\u56f4: \u00a5" + fmtMoney(C.min) + " - \u00a5" + fmtMoney(C.max), W/2, C.panelY + 70);
+
+  // 输入显示框
+  ctx.fillStyle = "#0d0a06";
+  rr(C.display.x, C.display.y, C.display.w, C.display.h, 10); ctx.fill();
+  ctx.strokeStyle = "#daa520"; ctx.lineWidth = 2;
+  rr(C.display.x, C.display.y, C.display.w, C.display.h, 10); ctx.stroke();
+  var shown = this.customBetInput === "" ? "0" : this.customBetInput;
+  ctx.fillStyle = "#ffd700"; ctx.font = "bold 36px sans-serif";
+  ctx.fillText("\u00a5 " + shown, W/2, C.display.y + C.display.h/2);
+
+  // 数字键盘
+  for (var i = 0; i < C.keys.length; i++) {
+    var k = C.keys[i];
+    var isDel = k.label === "\u232b";
+    var kg = ctx.createLinearGradient(k.x, k.y, k.x, k.y + k.h);
+    if (isDel) { kg.addColorStop(0, "#5a2020"); kg.addColorStop(1, "#3a1010"); }
+    else { kg.addColorStop(0, "#3a2818"); kg.addColorStop(1, "#2a1a0e"); }
+    ctx.fillStyle = kg;
+    rr(k.x, k.y, k.w, k.h, 10); ctx.fill();
+    ctx.strokeStyle = isDel ? "#ff6b6b" : "#8a6020"; ctx.lineWidth = 1.5;
+    rr(k.x, k.y, k.w, k.h, 10); ctx.stroke();
+    ctx.fillStyle = isDel ? "#ff8866" : "#ffd700";
+    ctx.font = "bold " + (isDel ? 28 : 30) + "px sans-serif";
+    ctx.fillText(k.label, k.x + k.w/2, k.y + k.h/2);
+  }
+
+  // 快捷键：整元金额
+  var quick = [1, 10, 100, 1000, 10000];
+  for (var qi = 0; qi < quick.length; qi++) {
+    var qx = 60 + qi * 92, qy = 820;
+    var selected = (this.customBetInput === String(quick[qi]));
+    var qg = ctx.createLinearGradient(qx, qy, qx, qy + 40);
+    if (selected) { qg.addColorStop(0, "#ffe066"); qg.addColorStop(1, "#daa520"); }
+    else { qg.addColorStop(0, "#2a1a10"); qg.addColorStop(1, "#1e140a"); }
+    ctx.fillStyle = qg;
+    rr(qx, qy, 82, 40, 8); ctx.fill();
+    ctx.strokeStyle = selected ? "#ffd700" : "#6a4a20"; ctx.lineWidth = 1;
+    rr(qx, qy, 82, 40, 8); ctx.stroke();
+    ctx.fillStyle = selected ? "#4a0a0a" : "#c8a060";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText("\u00a5" + quick[qi], qx + 41, qy + 20);
+  }
+
+  // 确认按钮（金额有效才可点）
+  var val = parseFloat(this.customBetInput);
+  var valid = !isNaN(val) && val >= C.min && val <= C.max;
+  var btnG = ctx.createLinearGradient(C.confirm.x, C.confirm.y, C.confirm.x, C.confirm.y + C.confirm.h);
+  if (valid) { btnG.addColorStop(0, "#ffe066"); btnG.addColorStop(1, "#daa520"); }
+  else { btnG.addColorStop(0, "#555"); btnG.addColorStop(1, "#333"); }
+  ctx.fillStyle = btnG;
+  rr(C.confirm.x, C.confirm.y, C.confirm.w, C.confirm.h, 10); ctx.fill();
+  ctx.strokeStyle = valid ? "#8b6914" : "#444"; ctx.lineWidth = 2;
+  rr(C.confirm.x, C.confirm.y, C.confirm.w, C.confirm.h, 10); ctx.stroke();
+  ctx.fillStyle = valid ? "#4a0a0a" : "#888";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText("\u786e\u8ba4", C.confirm.x + C.confirm.w/2, C.confirm.y + C.confirm.h/2);
+
+  // 取消按钮
+  ctx.fillStyle = "#555";
+  rr(C.cancel.x, C.cancel.y, C.cancel.w, C.cancel.h, 8); ctx.fill();
+  ctx.strokeStyle = "#777"; ctx.lineWidth = 1;
+  rr(C.cancel.x, C.cancel.y, C.cancel.w, C.cancel.h, 8); ctx.stroke();
+  ctx.fillStyle = "#aaa"; ctx.font = "16px sans-serif";
+  ctx.fillText("\u53d6\u6d88", C.cancel.x + C.cancel.w/2, C.cancel.y + C.cancel.h/2);
+
+  // 错误提示
+  if (this.customBetInput !== "" && !valid && !isNaN(val)) {
+    ctx.fillStyle = "#ff6b6b"; ctx.font = "14px sans-serif";
+    ctx.fillText("\u8bf7\u8f93\u5165 \u00a5" + fmtMoney(C.min) + " - \u00a5" + fmtMoney(C.max), W/2, C.display.y + C.display.h + 22);
+  }
+};
+
+Game.prototype.handleCustomBetClick = function(x, y) {
+  var C = CUSTOM_BET;
+
+  // 关闭按钮
+  var cdx = x - (W - 105), cdy = y - (C.panelY + 35);
+  if (cdx*cdx + cdy*cdy <= 18*18) { this.customBetOpen = false; sound.click(); return; }
+
+  // 数字键盘
+  for (var i = 0; i < C.keys.length; i++) {
+    var k = C.keys[i];
+    if (x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h) {
+      if (k.label === "\u232b") {
+        this.customBetInput = this.customBetInput.slice(0, -1);
+      } else if (k.label === ".") {
+        if (this.customBetInput.indexOf(".") === -1) this.customBetInput += this.customBetInput === "" ? "0." : ".";
+      } else {
+        if (this.customBetInput.length < 8 && this.customBetInput !== "0") this.customBetInput += k.label;
+        else if (this.customBetInput === "0" && k.label !== "0") this.customBetInput = k.label;
+        else if (this.customBetInput === "0" && k.label === "0") {}
+        else if (this.customBetInput.length < 8) this.customBetInput += k.label;
+      }
+      sound.click(); return;
+    }
+  }
+
+  // 快捷金额
+  var quick = [1, 10, 100, 1000, 10000];
+  for (var qi = 0; qi < quick.length; qi++) {
+    var qx = 60 + qi * 92, qy = 820;
+    if (x >= qx && x <= qx + 82 && y >= qy && y <= qy + 40) {
+      this.customBetInput = String(quick[qi]); sound.click(); return;
+    }
+  }
+
+  // 确认
+  var val = parseFloat(this.customBetInput);
+  if (!isNaN(val) && val >= C.min && val <= C.max) {
+    var b = C.confirm;
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+      this.customBet = Math.round(val * 100) / 100;
+      this.betIdx = -1; // 表示自定义
+      this.customBetOpen = false;
+      this.toast("\u62bc\u6ce8\u8bbe\u4e3a \u00a5" + fmtMoney(this.customBet), 2);
+      sound.bigWin();
+      return;
+    }
+  }
+
+  // 取消
+  var cb = C.cancel;
+  if (x >= cb.x && x <= cb.x + cb.w && y >= cb.y && y <= cb.y + cb.h) {
+    this.customBetOpen = false; sound.click(); return;
+  }
 };
 
 Game.prototype.drawRecharge = function() {
