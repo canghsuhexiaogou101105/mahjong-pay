@@ -739,7 +739,10 @@ Game.prototype.onClick = function(x, y) {
   if (this.inBtn(x, y, BET_MINUS)) { this.changeBet(-1); return; }
   if (this.inBtn(x, y, BET_PLUS)) { this.changeBet(1); return; }
   if (this.inBtn(x, y, MAX_BET_B)) { this.betIdx = BET_LEVELS.length-1; sound.click(); return; }
-  if (this.inBtn(x, y, BET_DISP)) { this.customBetOpen = true; this.customBetInput = ""; sound.click(); return; }
+  // 押注区域（含标签）点击 → 自定义面板
+  if (x >= BET_DISP.x && x <= BET_DISP.x + BET_DISP.w && y >= BET_DISP.y - 24 && y <= BET_DISP.y + BET_DISP.h) {
+    this.customBetOpen = true; this.customBetInput = ""; sound.click(); return;
+  }
   if (this.inBtn(x, y, AUTO_B)) { this.toggleAuto(); return; }
 };
 
@@ -1067,6 +1070,14 @@ Game.prototype.drawControls = function() {
   this.drawBtn(BET_MINUS, { text:"\u2212", fontSize:20 });
   this.drawBtn(BET_PLUS, { text:"+", fontSize:20 });
   this.drawBtn(BET_DISP, { text: "\u00a5" + fmtMoney(this.bet), active:true, fontSize:18 });
+  // 编辑图标提示
+  ctx.fillStyle = "#4a0a0a"; ctx.font = "bold 15px sans-serif";
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("\u270e", BET_DISP.x + 6, BET_DISP.y + BET_DISP.h/2);
+  // "点此自定义"提示
+  ctx.fillStyle = "#c8a060"; ctx.font = "11px sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText("\u70b9\u6b64\u81ea\u5b9a\u4e49", BET_DISP.x + BET_DISP.w, BET_DISP.y - 4);
   this.drawBtn(MAX_BET_B, { text:"\u6700\u5927", fontSize:14 });
 
   var autoTexts = ["\u81ea\u52a8", "\u81ea\u52a8 10", "\u81ea\u52a8 25", "\u81ea\u52a8 50", "\u81ea\u52a8 \u221e"];
@@ -1650,6 +1661,35 @@ canvas.addEventListener("touchstart", function(e) {
   game.onClick((t.clientX-r.left)*(canvas.width/r.width), (t.clientY-r.top)*(canvas.height/r.height));
 }, { passive: false });
 window.addEventListener("keydown", function(e) {
+  // 自定义押注面板：数字键盘输入
+  if (game.customBetOpen) {
+    if (e.key >= "0" && e.key <= "9") {
+      if (game.customBetInput.length < 8 && game.customBetInput !== "0") game.customBetInput += e.key;
+      else if (game.customBetInput === "0") game.customBetInput = e.key;
+      e.preventDefault();
+    } else if (e.key === ".") {
+      if (game.customBetInput.indexOf(".") === -1)
+        game.customBetInput += game.customBetInput === "" ? "0." : ".";
+      e.preventDefault();
+    } else if (e.key === "Backspace") {
+      game.customBetInput = game.customBetInput.slice(0, -1);
+      e.preventDefault();
+    } else if (e.key === "Enter") {
+      var v = parseFloat(game.customBetInput);
+      if (!isNaN(v) && v >= 0.2 && v <= 100000) {
+        game.customBet = Math.round(v * 100) / 100;
+        game.betIdx = -1;
+        game.customBetOpen = false;
+        game.toast("\u62bc\u6ce8\u8bbe\u4e3a \u00a5" + fmtMoney(game.customBet), 2);
+        sound.bigWin();
+      }
+      e.preventDefault();
+    } else if (e.key === "Escape") {
+      game.customBetOpen = false;
+      e.preventDefault();
+    }
+    return;
+  }
   if (e.key === " ") { e.preventDefault(); if (game.state === "idle") game.spin(); }
   else if (e.key === "a" || e.key === "A") game.toggleAuto();
   else if (e.key === "m" || e.key === "M") sound.muted = !sound.muted;
